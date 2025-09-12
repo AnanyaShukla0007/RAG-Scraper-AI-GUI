@@ -9,7 +9,7 @@ Download this repository as a zipped file and inside build folder, you'll find t
 
 ---
 ## Software Preview
-![image](https://github.com/TufayelLUS/RAG-Scraper-AI-GUI/blob/main/ss.png?raw=true)
+![image](https://github.com/AnanyaShukla0007/RAG-Scraper-AI-GUI/blob/main/Screenshot%20(8).png?raw==true)
 
 ---
 
