@@ -329,9 +329,7 @@ class RAGApp(ctk.CTk):
             # Generate response using selected model
             llm = OllamaLLM(model=selected_model)
             response = llm.invoke(
-                f"Answer the question according to the context: \nQuestion: {
-                    question}\n Context: {context}"
-            )
+                f"Answer the question according to the context: \nQuestion: {question}\n Context: {context}")
 
             # Display response
             self.answer_text.delete("0.0", tk.END)
