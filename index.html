@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAG Scraper — Ask questions about any web page or PDF</title>
+<meta name="description" content="Retrieval-augmented Q&A over any URL or PDF, running entirely in your browser.">
+<style>
+:root{--bg:#0f1117;--panel:#171a23;--line:#272b38;--text:#e8eaf2;--muted:#9097ad;--accent:#7c8cff;--hl:#2a2f52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:28px 18px 60px}
+h1{margin:0;font-size:26px}h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:4px 0 22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.tabs button.on{background:var(--hl);color:var(--text);border-color:var(--accent)}
+input,textarea,button{font:inherit;color:var(--text)}
+input[type=text],input[type=url],input[type=password],textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0c0e14}
+button{padding:10px 16px;border-radius:10px;border:0;background:var(--accent);color:#0b0f2a;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:8px}.row input{flex:1}
+.status{color:var(--muted);font-size:13px;margin-top:10px;min-height:20px}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:8px;display:none}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.answer{font-size:17px;padding:14px 16px;border-left:3px solid var(--accent);background:#12152a;border-radius:8px;white-space:pre-wrap}
+.src{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:13.5px;color:#c9cde0}
+.src small{color:var(--muted);display:block;margin-bottom:3px}
+mark{background:#4b4f8f;color:#fff;border-radius:3px;padding:0 2px}
+details{margin-top:10px;color:var(--muted);font-size:13px}details input{margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips button{background:var(--hl);color:var(--text);font-weight:500;font-size:13px;padding:6px 10px}
+footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:24px}footer a{color:var(--accent)}
+.samples{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}.samples button{background:var(--hl);color:var(--text);font-weight:500;font-size:13px;padding:6px 10px}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12.5px;color:var(--muted)}
+.how div{border:1px dashed var(--line);border-radius:10px;padding:8px}.how b{color:var(--text);display:block}
+@media(max-width:640px){.how{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>RAG <span>Scraper</span></h1>
+  <p class="sub">Load any web page or PDF, then ask questions. Retrieval and answering run <b>in your browser</b> — nothing is uploaded to a server.</p>
+
+  <div class="panel">
+    <div class="tabs"><button class="on" data-t="url">Web page</button><button data-t="pdf">PDF</button><button data-t="text">Paste text</button></div>
+    <div id="src-url" class="row"><input type="url" id="url" placeholder="https://en.wikipedia.org/wiki/Sundarbans"><button id="loadUrl">Load</button></div>
+    <div id="src-pdf" style="display:none"><input type="file" id="pdf" accept="application/pdf"></div>
+    <div id="src-text" style="display:none"><textarea id="txt" rows="6" placeholder="Paste any text…"></textarea><button id="loadTxt" style="margin-top:8px">Index text</button></div>
+    <div class="samples"><span>Try a sample:</span>
+      <button data-u="https://en.wikipedia.org/wiki/Chandrayaan-3">🚀 Chandrayaan-3</button>
+      <button data-u="https://en.wikipedia.org/wiki/Constitution_of_India">📜 Indian Constitution</button>
+      <button data-u="https://en.wikipedia.org/wiki/Retrieval-augmented_generation">🧠 What is RAG?</button>
+      <button data-u="https://en.wikipedia.org/wiki/Sundarbans">🌳 Sundarbans</button>
+    </div>
+    <div class="bar" id="bar"><i></i></div>
+    <div class="status" id="status">Models load on first use (~90 MB, cached afterwards).</div>
+  </div>
+
+  <div class="panel">
+    <div class="row"><input type="text" id="q" placeholder="Ask a question about the document…" disabled><button id="ask" disabled>Ask</button></div>
+    <div class="chips" id="chips"></div>
+    <details><summary>Optional: generative answers with your own Groq key</summary>
+      <p>Without a key, answers are extracted directly from the document (no hallucination). With a free <a href="https://console.groq.com/keys" target="_blank" style="color:var(--accent)">Groq key</a>, the retrieved chunks are sent to Llama 3 for a written answer. The key stays in this browser only.</p>
+      <input type="password" id="key" placeholder="gsk_…">
+    </details>
+    <div id="out" style="margin-top:16px"></div>
+  </div>
+
+  <div class="panel how">
+    <div><b>1 · Load</b>URL via reader proxy, PDF via pdf.js</div>
+    <div><b>2 · Chunk</b>~120-word overlapping passages</div>
+    <div><b>3 · Embed &amp; retrieve</b>MiniLM embeddings, cosine top-k</div>
+    <div><b>4 · Answer</b>Extractive QA (DistilBERT) or Groq LLM</div>
+  </div>
+  <footer>Built by <a href="https://github.com/AnanyaShukla0007" target="_blank">Ananya Shukla</a> · Inspired by an Ollama desktop RAG scraper, rebuilt as a zero-server web app.</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
